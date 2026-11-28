@@ -335,8 +335,8 @@
 </div>
 
 <p style="font-size: 13px; color: #dc3545; font-weight: bold; margin: 10px 0 0 0; text-align: center;">
-  ! Please use this button for all scans. Do not use your phone camera.<br>
-  請使用此按鈕掃描，切勿使用手機相機。
+  Please use this button for all scans instead of your phone camera.<br>
+  請使用此按鈕而非手機相機進行所有掃描。
 </p>
 
 <button id="start-scan-btn" class="action-btn" style="margin: 5px 0 10px 0; width: 100%; max-width: 300px;">
@@ -425,10 +425,8 @@
 <div id="confirm-modal" class="modal-overlay">
   <div class="modal-box">
     <div class="modal-text">
-      Please confirm with our student helpers in <strong>Rooms M009 / M010</strong>.<br>
-      I confirm that I have redeemed the souvenir and agree to reset the reward card.<br><br>
-      請於 <strong>M009 / M010 室</strong>由學生大使確認。<br>
-      本人確認已兌換紀念品，並同意重設此印花收集卡。
+      I confirm that I have redeemed the souvenir in <strong>Rooms M009 / M010</strong> and agree to reset the reward card.<br><br>
+      本人確認已於<strong>M009 / M010 室</strong>兌換紀念品，並同意重設此印花收集卡。
     </div>
     <div class="modal-buttons">
       <button id="modal-cancel" class="btn-cancel">Cancel / 取消</button>
@@ -818,8 +816,8 @@ function showMysteryResult(prizeImage, playEffects) {
   }
   popupImg.src = prizeImage;
   prizePopup.classList.add('active');
-  mysterySubtitle.innerHTML = "請向 M009 / M010 室學生大使出示此畫面<br>Show this screen to our student helpers in Rooms M009 / M010";
-  mysteryResultDiv.style.color = "#e53e3e";
+  mysterySubtitle.innerHTML = "請向 M009 / M010 室之學生大使出示此畫面。<br> Please present this screen to the student ambassadors in Rooms M009 / M010.";
+  mysteryResultDiv.style.color = "#38a169";
   mysteryResultDiv.innerHTML = "恭喜您 Congratulations!";
   mysteryRedeemBtn.style.display = "block";
   document.getElementById('boxContainer').style.cursor = "default";
@@ -864,7 +862,7 @@ function saveRedeemedCombos(redeemedArray) {
 function checkSpeedLimit() {
   const lastScanTime = localStorage.getItem('ssgc_last_scan_time');
   const now = Date.now();
-  if (lastScanTime && (now - parseInt(lastScanTime)) < 2000) { return false; }
+  if (lastScanTime && (now - parseInt(lastScanTime)) < 1000) { return false; }
   localStorage.setItem('ssgc_last_scan_time', now.toString());
   return true;
 }
