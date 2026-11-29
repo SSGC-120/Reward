@@ -197,7 +197,7 @@
   }
   .box-subtitle {
     color: #e53e3e;
-    font-size: 18px;
+    font-size: 16px;
     margin-bottom: 15px;
   }
   .box-container {
@@ -348,7 +348,7 @@
   <div class="modal-box" style="width: 90%; max-width: 400px; padding: 15px;">
     <h3 style="margin-top: 0; color: var(--dark-blue);">Scan / 掃描</h3>
     <div id="reader" style="width: 100%;"></div>
-    <button id="close-scanner" class="btn-cancel" style="margin-top: 15px; width: 100%;">Close / 關閉</button>
+    <button id="close-scanner" class="btn-cancel" style="margin-top: 15px; width: 100%;">Close 關閉</button>
   </div>
 </div>
 
@@ -429,8 +429,8 @@
       本人確認已於<strong>M009 / M010 室</strong>兌換紀念品，並同意重設此印花收集卡。
     </div>
     <div class="modal-buttons">
-      <button id="modal-cancel" class="btn-cancel">Cancel / 取消</button>
-      <button id="modal-confirm" class="btn-confirm">Confirm / 確認</button>
+      <button id="modal-cancel" class="btn-cancel">Cancel 取消</button>
+      <button id="modal-confirm" class="btn-confirm">Confirm 確認</button>
     </div>
   </div>
 </div>
@@ -440,8 +440,8 @@
   <div class="modal-box">
     <div class="modal-text">I confirm that I have redeemed this souvenir.<br><br>我確認已兌換此紀念品。</div>
     <div class="modal-buttons">
-      <button id="combo-cancel" class="btn-cancel">Cancel / 取消</button>
-      <button id="combo-confirm" class="btn-confirm">Confirm / 確認</button>
+      <button id="combo-cancel" class="btn-cancel">Cancel 取消</button>
+      <button id="combo-confirm" class="btn-confirm">Confirm 確認</button>
     </div>
   </div>
 </div>
@@ -920,7 +920,7 @@ if (count >= TARGET_STAMPS) {
       resetMysteryBoxUI();
     } else {
       // Mystery Box ALREADY shaken/opened -> Show Redeem button
-      mainActionBtn.innerText = "View Souvenir（查看紀念品）";
+      mainActionBtn.innerText = "View Souvenir 查看紀念品";
       mainActionBtn.classList.remove('mystery-ready');
       showMysteryResult(savedPrize, false);
     }
