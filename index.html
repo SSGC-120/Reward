@@ -397,8 +397,8 @@
 <!-- Mystery Box Modal -->
 <div id="mystery-modal" class="modal-overlay">
   <div class="modal-box mystery-modal-box">
-    <div class="box-title">幸運盲盒 Fortune Mystery Box</div>
-    <div class="box-subtitle" id="mystery-subtitle">點擊盲盒開啟 (限抽一次)<br>Tap the box to open (One-time draw only)</div>
+    <div class="box-title">Fortune Mystery Box 幸運盲盒</div>
+    <div class="box-subtitle" id="mystery-subtitle">Tap the box to open (One-time draw only)<br>點擊盲盒開啟 (限抽一次)</div>
 
     <div class="box-container" id="boxContainer" onclick="openBox()">
       <div class="box" id="blindBox">
@@ -784,7 +784,7 @@ function openBox() {
 
   isDrawing = true;
   mysteryResultDiv.style.color = "#2b6cb0";
-  mysteryResultDiv.innerHTML = "驚喜準備中... Surprise in Preparation...";
+  mysteryResultDiv.innerHTML = "Surprise in Preparation 驚喜準備中...";
   box.classList.remove('shaking');
   void box.offsetWidth;
   box.classList.add('shaking');
@@ -816,9 +816,9 @@ function showMysteryResult(prizeImage, playEffects) {
   }
   popupImg.src = prizeImage;
   prizePopup.classList.add('active');
-  mysterySubtitle.innerHTML = "請於 M009 / M010 室向學生大使出示此畫面。<br> Please present this screen to the student ambassadors in Rooms M009 / M010.";
+  mysterySubtitle.innerHTML = "Please present this screen to the student ambassadors in Rooms M009 / M010.<br> 請於 M009 / M010 室向學生大使出示此畫面。";
   mysteryResultDiv.style.color = "#38a169";
-  mysteryResultDiv.innerHTML = "恭喜您 Congratulations!";
+  mysteryResultDiv.innerHTML = "Congratulations! 恭喜您!";
   mysteryRedeemBtn.style.display = "block";
   document.getElementById('boxContainer').style.cursor = "default";
 }
@@ -827,7 +827,7 @@ function resetMysteryBoxUI() {
   prizePopup.classList.remove('active');
   popupImg.src = "";
   mysteryResultDiv.innerHTML = "";
-  mysterySubtitle.innerHTML = "點擊盲盒開啟 (限抽一次)<br>Tap the box to open (One-time draw only)";
+  mysterySubtitle.innerHTML = "Tap the box to open (One-time draw only)<br>點擊盲盒開啟 (限抽一次)";
   mysteryRedeemBtn.style.display = "none";
   document.getElementById('boxContainer').style.cursor = "pointer";
 }
@@ -920,7 +920,7 @@ if (count >= TARGET_STAMPS) {
       resetMysteryBoxUI();
     } else {
       // Mystery Box ALREADY shaken/opened -> Show Redeem button
-      mainActionBtn.innerText = "View Prize (查看獎品)";
+      mainActionBtn.innerText = "View Souvenir（查看紀念品）";
       mainActionBtn.classList.remove('mystery-ready');
       showMysteryResult(savedPrize, false);
     }
