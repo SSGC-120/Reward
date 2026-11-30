@@ -465,62 +465,103 @@
 
 <script>
 // 1. Browser Checks
-function blockInAppBrowsers() {
+function checkAllowedBrowser() {
   const ua = navigator.userAgent || navigator.vendor || window.opera;
-  const isInApp = (
-    ua.indexOf("MicroMessenger") > -1 ||
-    ua.indexOf("WhatsApp") > -1 ||
-    ua.indexOf("FBAN") > -1 ||
-    ua.indexOf("FBAV") > -1 ||
-    ua.indexOf("Instagram") > -1 ||
-    ua.indexOf("Line") > -1
-  );
+
+  // A. Block In-App Browsers (WeChat, WhatsApp, Facebook, Instagram, Line)
+  const isInApp = /MicroMessenger|WhatsApp|FBAN|FBAV|Instagram|Line/i.test(ua);
   if (isInApp) {
-    document.body.innerHTML = `
-      <div style="display: flex; flex-direction: column; justify-content:center; align-items:center; height:100vh; background:#003366; color:white; text-align:center; padding:30px; box-sizing:border-box;">
-        <h2 style="color:#ffd700; margin-bottom:20px;">Action Required<br>請切換瀏覽器</h2>
-        <p style="font-size:18px; line-height:1.6; margin-bottom:30px;">
-          To securely save your stamps, this reward card cannot be used inside WeChat or WhatsApp.<br><br>
-          為了確保您的印花能安全儲存，請勿在微信或 WhatsApp 內使用此卡。
-        </p>
-        <div style="background:white; color:#003366; padding:15px; border-radius:10px; font-weight:bold; font-size:16px;">
-          Tap the menu icon (...) in the top right corner and select:<br><br>
-          "Open in Default Browser" / "Open in Safari / Chrome"<br><br>
-          請點擊右上角的選單按鈕，並選擇「在瀏覽器 / Safari / Chrome 中開啟」
-        </div>
-      </div>`;
+    showBrowserWarning(
+      "Action Required<br>請切換瀏覽器",
+      "To securely save your stamps, this reward card cannot be used inside WeChat or WhatsApp.<br><br>為了確保您的印花能安全儲存，請勿在微信或 WhatsApp 內使用此卡。",
+      "Tap the menu icon (...) in the top right corner and select:<br><strong>\"Open in Default Browser\" / \"Open in Safari / Chrome\"</strong><br><br>請點擊右上角的選單按鈕，並選擇<strong>「在瀏覽器 / Safari / Chrome 中開啟」</strong>",
+      false
+    );
     throw new Error("Execution stopped: In-App Browser.");
   }
-  const isIOSChrome = ua.indexOf("CriOS") > -1;
-  if (isIOSChrome) {
-    document.body.innerHTML = `
-      <div style="display: flex; flex-direction: column; justify-content:center; align-items:center; height:100vh; background:#003366; color:white; text-align:center; padding:30px; box-sizing:border-box; font-family: 'Helvetica Neue', Arial, sans-serif;">
-        <h2 style="color:#ffd700; margin-bottom:20px;">Please Open in Safari<br>請使用 Safari 開啟</h2>
-        <p style="font-size:16px; line-height:1.6; margin-bottom: 25px; max-width:360px;">
-          For the best camera scanning experience and to keep all your stamps in one place, please open this reward card in <strong>Safari</strong>.<br><br>
-          為確保掃描功能正常及避免印花分散儲存，請使用 iPhone 內置的 <strong>Safari</strong> 瀏覽器開啟此網頁。
-        </p>
+
+  // B. Detect OS & Enforce Single Browser (Safari on iOS, Chrome on Android)
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+
+  // iOS: Allow ONLY genuine Safari (blocks Chrome, Edge, Firefox, Brave, Opera, DuckDuckGo, etc.)
+  const isIOSSafari = isIOS &&
+    /Safari/i.test(ua) &&
+    /Version\//i.test(ua) &&
+    !/CriOS|EdgiOS|FxiOS|OPiOS|DuckDuckGo|Brave|YaBrowser|AlohaBrowser/i.test(ua) &&
+    !navigator.brave;
+
+  if (isIOS && !isIOSSafari) {
+    showBrowserWarning(
+      "Please Open in Safari<br>請使用 Safari 開啟",
+      "To ensure camera scanning works properly and to keep all your stamps on one card, please use <strong>Safari</strong>.<br><br>為確保掃描功能正常及避免印花分散儲存，請使用 iPhone 內置的 <strong>Safari</strong> 瀏覽器開啟此網頁。",
+      "Then open <strong>Safari</strong> and paste the link.<br>然後開啟 <strong>Safari</strong> 並貼上連結。",
+      true
+    );
+    throw new Error("Execution stopped: Non-Safari browser on iOS.");
+  }
+
+  // Android: Allow ONLY genuine Google Chrome (blocks Edge, Samsung Internet, Brave, Firefox, Opera, WebViews, etc.)
+  const brands = navigator.userAgentData?.brands;
+  const hasGoogleChromeBrand = Array.isArray(brands)
+    ? brands.some(b => b.brand === "Google Chrome")
+    : true;
+
+  const isAndroidChrome = isAndroid &&
+    /Chrome\//i.test(ua) &&
+    !/; wv\)|EdgA|Edg\/|OPR\/|SamsungBrowser|Firefox|UCBrowser|XiaoMi|HuaweiBrowser|DuckDuckGo|Brave|YaBrowser/i.test(ua) &&
+    !navigator.brave &&
+    hasGoogleChromeBrand;
+
+  if (isAndroid && !isAndroidChrome) {
+    showBrowserWarning(
+      "Please Open in Chrome<br>請使用 Chrome 開啟",
+      "To ensure camera scanning works properly and to keep all your stamps on one card, please use <strong>Google Chrome</strong>.<br><br>為確保掃描功能正常及避免印花分散儲存，請使用 <strong>Google Chrome</strong> 瀏覽器開啟此網頁。",
+      "Then open <strong>Chrome</strong> and paste the link.<br>然後開啟 <strong>Chrome</strong> 並貼上連結。",
+      true
+    );
+    throw new Error("Execution stopped: Non-Chrome browser on Android.");
+  }
+}
+
+function showBrowserWarning(titleHTML, descHTML, footerHTML, showCopyBtn) {
+  document.body.innerHTML = `
+    <div style="display: flex; flex-direction: column; justify-content:center; align-items:center; min-height:100vh; background:#003366; color:white; text-align:center; padding:30px; box-sizing:border-box; font-family: 'Helvetica Neue', Arial, sans-serif;">
+      <h2 style="color:#ffd700; margin-bottom:20px;">${titleHTML}</h2>
+      <p style="font-size:16px; line-height:1.6; margin-bottom:25px; max-width:360px;">
+        ${descHTML}
+      </p>
+      ${showCopyBtn ? `
         <button id="copy-url-btn" style="background-color:#28a745; color:white; border:none; padding: 14px 28px; font-size:16px; border-radius: 25px; cursor:pointer; font-weight:bold; width:100%; max-width:280px; margin-bottom:20px;">
           Copy Link / 複製連結
         </button>
-        <p style="font-size:14px; color:#e6f2ff;">
-          Then open <strong>Safari</strong> and paste the link.<br>
-          然後開啟 <strong>Safari</strong> 並貼上連結。
-        </p>
-      </div>`;
+      ` : ''}
+      <div style="background:rgba(255,255,255,0.1); padding:15px; border-radius:10px; font-size:14px; color:#e6f2ff; max-width:360px;">
+        ${footerHTML}
+      </div>
+    </div>`;
+
+  if (showCopyBtn) {
     document.getElementById('copy-url-btn').addEventListener('click', function () {
-      navigator.clipboard.writeText(window.location.href).then(() => {
-        this.innerText = "Copied! / 已複製!";
-        this.style.backgroundColor = "#ffd700";
-        this.style.color = "#003366";
-      }).catch(() => {
+      const btn = this;
+      const onCopied = () => {
+        btn.innerText = "Copied! / 已複製!";
+        btn.style.backgroundColor = "#ffd700";
+        btn.style.color = "#003366";
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(window.location.href).then(onCopied).catch(() => {
+          alert("Please copy the link from the address bar above.\n請從上方網址列複製連結。");
+        });
+      } else {
         alert("Please copy the link from the address bar above.\n請從上方網址列複製連結。");
-      });
+      }
     });
-    throw new Error("Execution stopped: Chrome on iOS.");
   }
 }
-blockInAppBrowsers();
+
+checkAllowedBrowser();
 
 // 2. Decoy URL Check
 const urlParams = new URLSearchParams(window.location.search);
