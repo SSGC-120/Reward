@@ -469,13 +469,13 @@ function checkAllowedBrowser() {
   const ua = navigator.userAgent || navigator.vendor || window.opera;
   const OVERRIDE_KEY = "ssgc_browser_override";
 
-  // A. Block In-App Browsers (WeChat, WhatsApp, Facebook, Instagram, Line, QQ, Baidu)
-  const isInApp = /MicroMessenger|WhatsApp|FBAN|FBAV|Instagram|Line|QQ\/|baiduboxapp/i.test(ua);
+// A. Block In-App Browsers (WeChat, WhatsApp, Facebook, Instagram, Line, QQ, Baidu, Telegram, Xiaohongshu, TikTok, Google App)
+  const isInApp = /MicroMessenger|WhatsApp|FBAN|FBAV|Instagram|Line|QQ\/|baiduboxapp|Telegram|BytedanceWebview|musical_ly|Twitter|Barcelona|xhslink|LinkedInApp|GSA\//i.test(ua);
   if (isInApp) {
     showBrowserWarning({
       titleHTML: "Action Required<br>請切換瀏覽器",
-descHTML: "To save your stamps securely, please open this card outside messaging or social apps (e.g. WeChat, WhatsApp, LINE, Facebook or Instagram).<br><br>為安全儲存印花，請在通訊或社交應用程式（如微信、WhatsApp、LINE、Facebook 或 Instagram）以外開啟此卡。",
-      footerHTML: "Tap the menu icon (...) in the top right corner and select:<br><strong>\"Open in Default Browser\" / \"Open in Safari / Chrome\"</strong><br><br>請點擊右上角的選單按鈕，並選擇<strong>「在瀏覽器 / Safari / Chrome 中開啟」</strong>",
+      descHTML: "To save your stamps securely, please open this card outside messaging or social apps (e.g. WeChat, WhatsApp, LINE, Facebook, Instagram, Telegram or Xiaohongshu).<br><br>為安全儲存印花，請在通訊或社交應用程式以外開啟此卡。",
+      footerHTML: "Tap the menu icon (...) in the top right corner and select <strong>\"Open in Safari / Chrome\"</strong>, or tap <strong>Copy Link</strong> above and paste it into Safari / Chrome.<br><br>請點擊右上角選單並選擇<strong>「在 Safari / Chrome 中開啟」</strong>，或點擊上方<strong>「複製網址」</strong>並貼上至瀏覽器開啟。",
       mode: "inapp"
     });
     throw new Error("Execution stopped: In-App Browser.");
@@ -498,21 +498,19 @@ descHTML: "To save your stamps securely, please open this card outside messaging
     return;
   }
 
-  // D. iOS Devices -> Safari Only (1-tap "Open in Safari" button)
+// D. iOS Devices -> Safari Only (1-tap "Open in Safari" button + Copy fallback)
   const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isBrave = Boolean(navigator.brave);
-
   if (isIOS) {
     const isIOSSafari = /Safari/i.test(ua) &&
-      /Version\//i.test(ua) &&
-      !/CriOS|EdgiOS|FxiOS|OPiOS|DuckDuckGo|Brave|YaBrowser/i.test(ua) &&
-      !isBrave;
-
+                        /Version\//i.test(ua) &&
+                        !/CriOS|EdgiOS|FxIOS|OPiOS|DuckDuckGo|Brave|YaBrowser/i.test(ua) &&
+                        !isBrave;
     if (!isIOSSafari) {
       showBrowserWarning({
         titleHTML: "Please Open in Safari<br>請使用 Safari 開啟",
         descHTML: "To keep all your stamps on one card, please open this page in <strong>Safari</strong>.<br><br>為避免印花分散儲存，請使用 iPhone 內置的 <strong>Safari</strong> 瀏覽器開啟此網頁。",
-        footerHTML: "Tap the green button above, then select <strong>\"Open\"</strong> when prompted.<br>請點擊上方綠色按鈕，並在彈出視窗選擇<strong>「開啟」</strong>。",
+        footerHTML: "Tap the green button above, then select <strong>\"Open\"</strong>. If Safari does not open automatically (e.g. on iOS 15–16 or restrictive apps), tap <strong>Copy Link</strong> and paste it into Safari.<br><br>請點擊上方綠色按鈕並選擇<strong>「開啟」</strong>。如未能自動跳轉（例如 iOS 15–16 或受限應用程式），請點擊<strong>「複製網址」</strong>並貼上至 Safari 開啟。",
         mode: "ios"
       });
       throw new Error("Execution stopped: Non-Safari browser on iOS.");
@@ -543,6 +541,13 @@ function showBrowserWarning({ titleHTML, descHTML, footerHTML, mode }) {
   let actionButtonHTML = "";
   let topRightArrowHTML = "";
 
+  const copyFallbackUI = `
+    <button id="copy-link-btn" style="background-color:#2b6cb0; color:white; border:1px solid #ffd700; padding:12px 24px; font-size:15px; border-radius:25px; cursor:pointer; font-weight:bold; width:100%; max-width:300px; margin-bottom:12px;">
+      Copy Link / 複製網址
+    </button>
+    <input id="fallback-url-input" type="text" readonly style="width:100%; max-width:300px; padding:8px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.4); background:rgba(255,255,255,0.15); color:#ffffff; font-size:13px; text-align:center; margin-bottom:20px; box-sizing:border-box;" />
+  `;
+
   if (mode === "inapp") {
     topRightArrowHTML = `
       <div style="position:fixed; top:12px; right:18px; text-align:right; color:#ffd700; font-weight:bold; font-size:15px; line-height:1.3; z-index:9999;">
@@ -553,15 +558,17 @@ function showBrowserWarning({ titleHTML, descHTML, footerHTML, mode }) {
         Tap "..." here<br>請按此處「...」
       </div>
     `;
+    actionButtonHTML = copyFallbackUI;
   } else if (mode === "ios") {
     actionButtonHTML = `
-      <button id="launch-safari-btn" style="background-color:#28a745; color:white; border:none; padding: 14px 28px; font-size:16px; border-radius: 25px; cursor:pointer; font-weight:bold; width:100%; max-width:300px; margin-bottom:20px;">
+      <button id="launch-safari-btn" style="background-color:#28a745; color:white; border:none; padding:14px 28px; font-size:16px; border-radius:25px; cursor:pointer; font-weight:bold; width:100%; max-width:300px; margin-bottom:12px;">
         Open in Safari / 在 Safari 中開啟
       </button>
+      ${copyFallbackUI}
     `;
   } else if (mode === "android") {
     actionButtonHTML = `
-      <button id="launch-chrome-btn" style="background-color:#28a745; color:white; border:none; padding: 14px 28px; font-size:16px; border-radius: 25px; cursor:pointer; font-weight:bold; width:100%; max-width:300px; margin-bottom:20px;">
+      <button id="launch-chrome-btn" style="background-color:#28a745; color:white; border:none; padding:14px 28px; font-size:16px; border-radius:25px; cursor:pointer; font-weight:bold; width:100%; max-width:300px; margin-bottom:20px;">
         Continue / 繼續開啟
       </button>
     `;
@@ -569,7 +576,7 @@ function showBrowserWarning({ titleHTML, descHTML, footerHTML, mode }) {
 
   document.body.innerHTML = `
     ${topRightArrowHTML}
-    <div style="display: flex; flex-direction: column; justify-content:center; align-items:center; min-height:100vh; background:#003366; color:white; text-align:center; padding:30px; box-sizing:border-box; font-family: 'Helvetica Neue', Arial, sans-serif;">
+    <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:100vh; background:#003366; color:white; text-align:center; padding:30px; box-sizing:border-box; font-family:'Helvetica Neue', Arial, sans-serif;">
       <h2 style="color:#ffd700; margin-bottom:20px;">${titleHTML}</h2>
       <p style="font-size:16px; line-height:1.6; margin-bottom:25px; max-width:360px;">
         ${descHTML}
@@ -578,9 +585,55 @@ function showBrowserWarning({ titleHTML, descHTML, footerHTML, mode }) {
       <div style="background:rgba(255,255,255,0.1); padding:15px; border-radius:10px; font-size:14px; color:#e6f2ff; max-width:360px;">
         ${footerHTML}
       </div>
-    </div>`;
+    </div>
+  `;
 
-  // iOS: Open directly in Safari via x-safari-https://
+  // Populate & wire up Copy Link fallback (works on iOS 15-16 & restrictive webviews)
+  const urlInput = document.getElementById("fallback-url-input");
+  const copyBtn = document.getElementById("copy-link-btn");
+  if (urlInput) {
+    urlInput.value = window.location.href;
+    urlInput.addEventListener("click", function () {
+      this.focus();
+      this.select();
+      this.setSelectionRange(0, 99999);
+    });
+  }
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      const currentHref = window.location.href;
+      const markCopied = () => {
+        copyBtn.innerText = "Copied! 已複製網址 ✓";
+        copyBtn.style.backgroundColor = "#1e7e34";
+        setTimeout(() => {
+          copyBtn.innerText = "Copy Link / 複製網址";
+          copyBtn.style.backgroundColor = "#2b6cb0";
+        }, 2500);
+      };
+      const legacyCopy = () => {
+        if (urlInput) {
+          urlInput.focus();
+          urlInput.select();
+          urlInput.setSelectionRange(0, 99999);
+          try {
+            if (document.execCommand("copy")) {
+              markCopied();
+              return;
+            }
+          } catch (e) {}
+        }
+        alert("Please long-press the URL box below and tap Copy.\n請長按下方網址框並選擇「複製」。");
+      };
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(currentHref).then(markCopied).catch(legacyCopy);
+      } else {
+        legacyCopy();
+      }
+    });
+  }
+
+  // iOS: Open directly in Safari via x-safari-https:// (iOS 17+)
   if (mode === "ios") {
     document.getElementById("launch-safari-btn").addEventListener("click", function () {
       const currentHref = window.location.href;
