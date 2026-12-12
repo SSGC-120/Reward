@@ -693,6 +693,44 @@ const COMBO_REDEEMED_KEY = 'ssgc_redeemed_combos_120';
 const MYSTERY_PRIZE_KEY = 'ssgc_mystery_prize_120'; // Saves drawn prize so refresh cannot re-roll
 const TARGET_STAMPS = 28;
 
+  // Anti-cheat settings (change 0.12 to 120 on Open Day)
+const COOLDOWN_SECONDS = 0.12;
+const SCAN_TIMES_KEY = 'ssgc_scan_times_120';
+const SCAN_SIG_KEY = 'ssgc_scan_sig_120';
+const SECRET_SALT = 'ssgc120_openday_2026'; // Change to any random secret text
+
+function recordScanTimestamp() {
+    let times = [];
+    try { times = JSON.parse(localStorage.getItem(SCAN_TIMES_KEY)) || []; } catch (e) {}
+    times.push(Date.now());
+    localStorage.setItem(SCAN_TIMES_KEY, JSON.stringify(times));
+    const sig = CryptoJS.SHA256(JSON.stringify(times) + SECRET_SALT).toString();
+    localStorage.setItem(SCAN_SIG_KEY, sig);
+}
+
+function isLegitimateRun() {
+    const stamps = getCollectedStamps();
+    let times = [];
+    try { times = JSON.parse(localStorage.getItem(SCAN_TIMES_KEY)) || []; } catch (e) { return false; }
+
+    // 1. Must have 28 stamps and 28 matching scan timestamps
+    if (stamps.length < TARGET_STAMPS || times.length !== stamps.length) return false;
+
+    // 2. Verify timestamps were not manually edited in localStorage
+    const expectedSig = CryptoJS.SHA256(JSON.stringify(times) + SECRET_SALT).toString();
+    if (localStorage.getItem(SCAN_SIG_KEY) !== expectedSig) return false;
+
+    // 3. Check that every scan gap respects the cooldown (5s buffer for network clock sync)
+    const minGapMs = Math.max(0, (COOLDOWN_SECONDS - 5) * 1000);
+    for (let i = 1; i < times.length; i++) {
+        if ((times[i] - times[i - 1]) < minGapMs) return false;
+    }
+
+    // 4. Catch phone clocks turned forward and rolled back (2-min buffer for clock drift)
+    if (times[times.length - 1] > Date.now() + 120000) return false;
+
+    return true;
+}
 // Combo Keys (Keep your exact hashes from Reward Card)
 const arcKeys = ["ddb652c3f89d9a403b78d6967104bb4c7de7a3916c342f6137d80112b3bf1238", "392fd940bbebf09fbba47dddbdb9a5054270178eeb53b9da3279d418ffc88466", "ddc239aad5e47ee52d30311b4fff9f8dd2489e09656b33d71ae3bea7417ac5e4"];
 const chiKeys = ["8b6b8df71ba03d11d41b5c4a997d8ad4097785fbefeb415596a2a9efff26bcef", "c586e017832387cd7f5cfbe2201c4aa14fcb65cc5ab42b1bfa3bd5ea30c26574", "490894755e7cb54f16aff1b0e8d8d6125d26ccc2548f6807589c061305291ade"];
@@ -912,13 +950,16 @@ function playWinSound() {
 }
 
 function drawPrize() {
-  const totalWeight = prizes.reduce((sum, prize) => sum + prize.weight, 0);
-  let randomNum = Math.random() * totalWeight;
-  for (let prize of prizes) {
-    if (randomNum < prize.weight) return prize;
-    randomNum -= prize.weight;
-  }
-  return prizes[prizes.length - 1];
+    if (!isLegitimateRun()) {
+        return { image: "CSBookmark.png", weight: 100 };
+    }
+    const totalWeight = prizes.reduce((sum, prize) => sum + prize.weight, 0);
+    let randomNum = Math.random() * totalWeight;
+    for (let prize of prizes) {
+        if (randomNum < prize.weight) return prize;
+        randomNum -= prize.weight;
+    }
+    return prizes[prizes.length - 1];
 }
 
 function openBox() {
@@ -1004,11 +1045,11 @@ function saveRedeemedCombos(redeemedArray) {
 }
 
 function checkSpeedLimit() {
-  const lastScanTime = localStorage.getItem('ssgc_last_scan_time');
-  const now = Date.now();
-  if (lastScanTime && (now - parseInt(lastScanTime)) < 0.12*1000) { return false; }
-  localStorage.setItem('ssgc_last_scan_time', now.toString());
-  return true;
+    const lastScanTime = localStorage.getItem('ssgc_last_scan_time');
+    const now = Date.now();
+    if (lastScanTime && (now - parseInt(lastScanTime)) < COOLDOWN_SECONDS * 1000) { return false; }
+    localStorage.setItem('ssgc_last_scan_time', now.toString());
+    return true;
 }
 
 function checkComboStatus(stamps, keys, requiredCount) {
@@ -1033,7 +1074,11 @@ function getUnlockIndex(keys, requiredCount, collectedStamps) {
 function updateUI() {
   const collectedStamps = getCollectedStamps();
   const count = collectedStamps.length;
-  const savedPrize = localStorage.getItem(MYSTERY_PRIZE_KEY);
+let savedPrize = localStorage.getItem(MYSTERY_PRIZE_KEY);
+    if (savedPrize && !isLegitimateRun()) {
+        savedPrize = "CSBookmark.png";
+        localStorage.setItem(MYSTERY_PRIZE_KEY, savedPrize);
+    }
 
   const emptyBoxes = document.querySelectorAll('.stamp-box.empty');
   emptyBoxes.forEach((box, index) => {
@@ -1128,6 +1173,7 @@ function processStamp(rawStampText, isFromUrl = false) {
         const previousStatus = combos.map(c => checkComboStatus(collectedStamps, c.keys, c.req));
         collectedStamps.push(stampId);
         saveCollectedStamps(collectedStamps);
+        recordScanTimestamp();
 
         let shouldCelebrate = false;
         combos.forEach((c, index) => {
@@ -1214,11 +1260,14 @@ document.getElementById('modal-cancel').addEventListener('click', () => {
 });
 
 document.getElementById('modal-confirm').addEventListener('click', () => {
-  localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem(COMBO_REDEEMED_KEY);
-  localStorage.removeItem(MYSTERY_PRIZE_KEY); // Clears the saved mystery prize on reset
-  confirmModal.style.display = 'none';
-  updateUI();
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(COMBO_REDEEMED_KEY);
+    localStorage.removeItem(MYSTERY_PRIZE_KEY);
+    localStorage.removeItem(SCAN_TIMES_KEY);
+    localStorage.removeItem(SCAN_SIG_KEY);
+    localStorage.removeItem('ssgc_last_scan_time');
+    confirmModal.style.display = 'none';
+    updateUI();
 });
 
 // Combo Redemption Listeners
